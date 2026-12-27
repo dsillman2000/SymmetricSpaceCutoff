@@ -1,0 +1,14 @@
+SymmetricSpaceCutoff/Distances.lean
+  h_4cc74772b10fd4 107-136,140,142,144-145,152,155-181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "14fabe14131a3db909204c5913e0f70d3a72ea6f",
+  "prompts": {},
+  "humans": {
+    "h_4cc74772b10fd4": {
+      "author": "dsillman2000 <dsillman2000@yahoo.com>"
+    }
+  }
+}
