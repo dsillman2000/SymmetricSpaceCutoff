@@ -50,9 +50,11 @@ as a function of time `t`) exhibits the cutoff profile `p` at times `t` and wind
 @[expose] def HasCutoffProfile (d : ℕ → ℝ → ℝ) (t w : ℕ → ℝ) (p : ℝ → ℝ) : Prop :=
   ∀ c : ℝ, Tendsto (fun n => d n (t n + c * w n)) atTop (𝓝 (p c))
 
-/-- A mixing curve `d : ℝ → ℝ` takes values in `[0, 1]` and is weakly decreasing on `[0, ∞)`. -/
+/-- A mixing curve `d : ℝ → ℝ` takes values in `[0, 1]` and is weakly decreasing on `(0, ∞)`.
+Using `(0, ∞)` (rather than `[0, ∞)`) ensures compatibility with continuous-time heat kernels
+whose density is only defined for `t > 0` (at `t = 0`, the law is a Dirac mass). -/
 @[expose] def IsMixingCurve (d : ℝ → ℝ) : Prop :=
-  (∀ t : ℝ, 0 ≤ t → d t ∈ Set.Icc 0 1) ∧ AntitoneOn d (Set.Ici 0)
+  (∀ t : ℝ, 0 < t → d t ∈ Set.Icc 0 1) ∧ AntitoneOn d (Set.Ioi 0)
 
 /-- Perturbation stability: if `d` has cutoff profile `p` and `d' - d → 0` pointwise in the cutoff
 window, then `d'` has the same cutoff profile `p`. -/
@@ -112,7 +114,7 @@ theorem HasCutoffProfile.congr_scaling {d : ℕ → ℝ → ℝ} {t w t' w' : �
     have := hδ hhigh_mem
     rw [Real.dist_eq] at this
     linarith [abs_lt.mp this]
-  have h_arg_pos : ∀ᶠ n in atTop, 0 ≤ t n + (c - δ / 2) * w n := by
+  have h_arg_pos : ∀ᶠ n in atTop, 0 < t n + (c - δ / 2) * w n := by
     have hlim : Tendsto (fun n => 1 + (c - δ / 2) * (w n / t n)) atTop (𝓝 1) := by
       simpa using (tendsto_const_nhds (x := (1 : ℝ))).add (hw_ll_t.const_mul (c - δ / 2))
     filter_upwards [hlim.eventually (Ioi_mem_nhds zero_lt_one)] with n hn
@@ -152,9 +154,9 @@ theorem HasCutoffProfile.congr_scaling {d : ℕ → ℝ → ℝ} {t w t' w' : �
     linarith
   have hanti := (hmix n).2
   have hle_up : d n (t' n + c * w' n) ≤ d n (t n + (c - δ / 2) * w n) :=
-    hanti hpos (le_trans hpos hstep1) hstep1
+    hanti hpos (lt_of_lt_of_le hpos hstep1) hstep1
   have hle_dn : d n (t n + (c + δ / 2) * w n) ≤ d n (t' n + c * w' n) :=
-    hanti (le_trans hpos hstep1) (le_trans hpos (le_trans hstep1 hstep2)) hstep2
+    hanti (lt_of_lt_of_le hpos hstep1) (lt_of_lt_of_le hpos (le_trans hstep1 hstep2)) hstep2
   rw [Real.dist_eq, abs_lt]
   constructor <;> linarith
 

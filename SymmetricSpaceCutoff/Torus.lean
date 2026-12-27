@@ -537,7 +537,9 @@ theorem continuous_torusHeatKernel (n : ℕ) {t : ℝ} (ht : 0 < t) :
   have h1 := continuous_circleHeatKernel ht
   fun_prop
 
-/-- `torusHeatKernel n t` is a probability density w.r.t. `torusMeasure n` for `t > 2 log 3`. -/
+/-- `torusHeatKernel n t` is a probability density w.r.t. `torusMeasure n` for `t > 2 log 3`.
+(Pointwise positivity holds for all `t > 0` via Poisson summation / wrapped Gaussian, while the
+elementary triangle-inequality threshold `t > 2 log 3` suffices for all `atTop` cutoff results.) -/
 theorem isProbabilityDensity_torusHeatKernel (n : ℕ) {t : ℝ} (ht : 2 * Real.log 3 < t) :
     IsProbabilityDensity (torusMeasure n) (torusHeatKernel n t) := by
   have ht_pos : 0 < t := by

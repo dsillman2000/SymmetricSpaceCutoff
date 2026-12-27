@@ -6,6 +6,9 @@ public import SymmetricSpaceCutoff.Benchmarks
 public import SymmetricSpaceCutoff.Torus
 public import SymmetricSpaceCutoff.Lindeberg
 public import SymmetricSpaceCutoff.TorusTV
+public import SymmetricSpaceCutoff.Sphere
+public import SymmetricSpaceCutoff.SphereCutoff
+public import SymmetricSpaceCutoff.SphereTV
 
 /-!
 # SymmetricSpaceCutoff

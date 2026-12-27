@@ -1025,6 +1025,53 @@ theorem stepOp_iterate_eq_pi_integral {μ : Measure α} [IsProbabilityMeasure μ
       Fin.insertNth_zero, Fin.cons_zero, Fin.cons_succ, cast_eq]
     ring
 
+/-- `gaussianSmooth v g` is continuous whenever `g` is continuous and bounded. -/
+theorem continuous_gaussianSmooth {g : ℝ → ℝ} (hg_cont : Continuous g)
+    {M : ℝ} (hM : 0 ≤ M) (hg_bdd : ∀ x, |g x| ≤ M) {v : ℝ} (hv : 0 < v) :
+    Continuous (gaussianSmooth v g) := by
+  set σ : ℝ := Real.sqrt v
+  set C : ℝ := M * stdGaussianDeriv3L1 / (6 * σ ^ 3)
+  have hC_nn : 0 ≤ C := by
+    have : 0 < σ := Real.sqrt_pos.mpr hv
+    have := stdGaussianDeriv3L1_nonneg
+    positivity
+  refine continuous_iff_continuousAt.mpr fun x₀ => ?_
+  refine Metric.continuousAt_iff.mpr fun ε hε => ?_
+  set a₁' := -(1 / σ) * ∫ u : ℝ, g (x₀ + σ * u) * (-u * stdGaussianPDF u)
+  set a₂' := (1 / (2 * v)) * ∫ u : ℝ, g (x₀ + σ * u) * ((u ^ 2 - 1) * stdGaussianPDF u)
+  set K : ℝ := |a₁'| + |a₂'| + C + 1
+  have hK_pos : 0 < K := by positivity
+  refine ⟨min 1 (ε / K), lt_min one_pos (div_pos hε hK_pos), fun x hx => ?_⟩
+  rw [Real.dist_eq] at hx ⊢
+  set h : ℝ := x - x₀
+  have hh1 : |h| < 1 := lt_of_lt_of_le hx (min_le_left _ _)
+  have hh2 : |h| < ε / K := lt_of_lt_of_le hx (min_le_right _ _)
+  have htay := gaussianSmooth_taylor3_bound hg_cont hM hg_bdd hv x₀ h
+  have hx_eq : x₀ + h = x := by simp [h]
+  rw [hx_eq] at htay
+  have htri : |gaussianSmooth v g x - gaussianSmooth v g x₀| ≤
+      |gaussianSmooth v g x - (gaussianSmooth v g x₀ + a₁' * h + a₂' * h ^ 2)| +
+      |a₁' * h + a₂' * h ^ 2| := by
+    have : gaussianSmooth v g x - gaussianSmooth v g x₀ =
+        (gaussianSmooth v g x - (gaussianSmooth v g x₀ + a₁' * h + a₂' * h ^ 2)) +
+        (a₁' * h + a₂' * h ^ 2) := by ring
+    rw [this]; exact abs_add_le _ _
+  have hpow2 : |h| ^ 2 ≤ |h| := by nlinarith [abs_nonneg h]
+  have hpow3 : |h| ^ 3 ≤ |h| := by nlinarith [abs_nonneg h, sq_nonneg |h|]
+  have hmid : |a₁' * h + a₂' * h ^ 2| ≤ (|a₁'| + |a₂'|) * |h| := by
+    calc |a₁' * h + a₂' * h ^ 2| ≤ |a₁' * h| + |a₂' * h ^ 2| := abs_add_le _ _
+      _ = |a₁'| * |h| + |a₂'| * |h| ^ 2 := by rw [abs_mul a₁' h, abs_mul a₂' (h ^ 2), abs_pow]
+      _ ≤ |a₁'| * |h| + |a₂'| * |h| := by nlinarith [abs_nonneg a₂']
+      _ = (|a₁'| + |a₂'|) * |h| := by ring
+  have hbound : |gaussianSmooth v g x - gaussianSmooth v g x₀| ≤ K * |h| := by
+    have hC_le : C * |h| ^ 3 ≤ C * |h| := mul_le_mul_of_nonneg_left hpow3 hC_nn
+    have hK_def : K * |h| = (|a₁'| + |a₂'|) * |h| + C * |h| + |h| := by simp only [K]; ring
+    linarith [abs_nonneg h]
+  calc |gaussianSmooth v g x - gaussianSmooth v g x₀|
+      ≤ K * |h| := hbound
+    _ < K * (ε / K) := mul_lt_mul_of_pos_left hh2 hK_pos
+    _ = ε := mul_div_cancel₀ ε hK_pos.ne'
+
 /-- One-step Lindeberg replacement error for `gaussianSmooth v g`. -/
 theorem abs_stepOp_sub_gaussianSmooth_le {μ : Measure α} [IsProbabilityMeasure μ]
     {X : α → ℝ} (hX_meas : Measurable X) {B : ℝ} (hX_bdd : ∀ x, |X x| ≤ B)
@@ -1060,46 +1107,8 @@ theorem abs_stepOp_sub_gaussianSmooth_le {μ : Measure α} [IsProbabilityMeasure
     Integrable.of_bound (hX_meas.pow_const 2).aestronglyMeasurable (B ^ 2)
       (Filter.Eventually.of_forall fun x => by
         rw [Real.norm_eq_abs, abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hX_bdd x) 2)
-  have hG_cont : Continuous (gaussianSmooth v g) := by
-    -- Continuity of `gaussianSmooth v g` from dominated convergence or uniform Lipschitz
-    -- Actually, we can prove `Continuous (gaussianSmooth v g)` directly using `gaussianSmooth_taylor3_bound`!
-    -- Even simpler: `|G(w + h) - G(w)| ≤ |a₁| |h| + |a₂| h² + C |h|³`!
-    refine continuous_iff_continuousAt.mpr fun x₀ => ?_
-    refine Metric.continuousAt_iff.mpr fun ε hε => ?_
-    set a₁' := -(1 / σ) * ∫ u : ℝ, g (x₀ + σ * u) * (-u * stdGaussianPDF u)
-    set a₂' := (1 / (2 * v)) * ∫ u : ℝ, g (x₀ + σ * u) * ((u ^ 2 - 1) * stdGaussianPDF u)
-    set K : ℝ := |a₁'| + |a₂'| + C + 1
-    have hK_pos : 0 < K := by positivity
-    refine ⟨min 1 (ε / K), lt_min one_pos (div_pos hε hK_pos), fun x hx => ?_⟩
-    rw [Real.dist_eq] at hx ⊢
-    set h : ℝ := x - x₀
-    have hh1 : |h| < 1 := lt_of_lt_of_le hx (min_le_left _ _)
-    have hh2 : |h| < ε / K := lt_of_lt_of_le hx (min_le_right _ _)
-    have htay := gaussianSmooth_taylor3_bound hg_cont hM hg_bdd hv x₀ h
-    have hx_eq : x₀ + h = x := by simp [h]
-    rw [hx_eq] at htay
-    have htri : |gaussianSmooth v g x - gaussianSmooth v g x₀| ≤
-        |gaussianSmooth v g x - (gaussianSmooth v g x₀ + a₁' * h + a₂' * h ^ 2)| +
-        |a₁' * h + a₂' * h ^ 2| := by
-      have : gaussianSmooth v g x - gaussianSmooth v g x₀ =
-          (gaussianSmooth v g x - (gaussianSmooth v g x₀ + a₁' * h + a₂' * h ^ 2)) +
-          (a₁' * h + a₂' * h ^ 2) := by ring
-      rw [this]; exact abs_add_le _ _
-    have hpow2 : |h| ^ 2 ≤ |h| := by nlinarith [abs_nonneg h]
-    have hpow3 : |h| ^ 3 ≤ |h| := by nlinarith [abs_nonneg h, sq_nonneg |h|]
-    have hmid : |a₁' * h + a₂' * h ^ 2| ≤ (|a₁'| + |a₂'|) * |h| := by
-      calc |a₁' * h + a₂' * h ^ 2| ≤ |a₁' * h| + |a₂' * h ^ 2| := abs_add_le _ _
-        _ = |a₁'| * |h| + |a₂'| * |h| ^ 2 := by rw [abs_mul a₁' h, abs_mul a₂' (h ^ 2), abs_pow]
-        _ ≤ |a₁'| * |h| + |a₂'| * |h| := by nlinarith [abs_nonneg a₂']
-        _ = (|a₁'| + |a₂'|) * |h| := by ring
-    have hbound : |gaussianSmooth v g x - gaussianSmooth v g x₀| ≤ K * |h| := by
-      have hC_le : C * |h| ^ 3 ≤ C * |h| := mul_le_mul_of_nonneg_left hpow3 hC_nn
-      have hK_def : K * |h| = (|a₁'| + |a₂'|) * |h| + C * |h| + |h| := by simp only [K]; ring
-      linarith [abs_nonneg h]
-    calc |gaussianSmooth v g x - gaussianSmooth v g x₀|
-        ≤ K * |h| := hbound
-      _ < K * (ε / K) := mul_lt_mul_of_pos_left hh2 hK_pos
-      _ = ε := mul_div_cancel₀ ε hK_pos.ne'
+  have hG_cont : Continuous (gaussianSmooth v g) :=
+    continuous_gaussianSmooth hg_cont hM hg_bdd hv
   -- Bound `|∫ x, G(w + s X x) dμ - (G(w) + a₂ s²)| ≤ C s³ B³`
   have h1_bound : |(∫ x, gaussianSmooth v g (w + s * X x) ∂μ) -
       (gaussianSmooth v g w + a₂ * s ^ 2)| ≤ C * s ^ 3 * B ^ 3 := by
@@ -1227,53 +1236,6 @@ theorem abs_stepOp_sub_gaussianSmooth_le {μ : Measure α} [IsProbabilityMeasure
           (gaussianSmooth v g w + a₂ * s ^ 2)) := by ring
     rw [this]; exact abs_sub _ _
   linarith
-
-/-- `gaussianSmooth v g` is continuous whenever `g` is continuous and bounded. -/
-theorem continuous_gaussianSmooth {g : ℝ → ℝ} (hg_cont : Continuous g)
-    {M : ℝ} (hM : 0 ≤ M) (hg_bdd : ∀ x, |g x| ≤ M) {v : ℝ} (hv : 0 < v) :
-    Continuous (gaussianSmooth v g) := by
-  set σ : ℝ := Real.sqrt v
-  set C : ℝ := M * stdGaussianDeriv3L1 / (6 * σ ^ 3)
-  have hC_nn : 0 ≤ C := by
-    have : 0 < σ := Real.sqrt_pos.mpr hv
-    have := stdGaussianDeriv3L1_nonneg
-    positivity
-  refine continuous_iff_continuousAt.mpr fun x₀ => ?_
-  refine Metric.continuousAt_iff.mpr fun ε hε => ?_
-  set a₁' := -(1 / σ) * ∫ u : ℝ, g (x₀ + σ * u) * (-u * stdGaussianPDF u)
-  set a₂' := (1 / (2 * v)) * ∫ u : ℝ, g (x₀ + σ * u) * ((u ^ 2 - 1) * stdGaussianPDF u)
-  set K : ℝ := |a₁'| + |a₂'| + C + 1
-  have hK_pos : 0 < K := by positivity
-  refine ⟨min 1 (ε / K), lt_min one_pos (div_pos hε hK_pos), fun x hx => ?_⟩
-  rw [Real.dist_eq] at hx ⊢
-  set h : ℝ := x - x₀
-  have hh1 : |h| < 1 := lt_of_lt_of_le hx (min_le_left _ _)
-  have hh2 : |h| < ε / K := lt_of_lt_of_le hx (min_le_right _ _)
-  have htay := gaussianSmooth_taylor3_bound hg_cont hM hg_bdd hv x₀ h
-  have hx_eq : x₀ + h = x := by simp [h]
-  rw [hx_eq] at htay
-  have htri : |gaussianSmooth v g x - gaussianSmooth v g x₀| ≤
-      |gaussianSmooth v g x - (gaussianSmooth v g x₀ + a₁' * h + a₂' * h ^ 2)| +
-      |a₁' * h + a₂' * h ^ 2| := by
-    have : gaussianSmooth v g x - gaussianSmooth v g x₀ =
-        (gaussianSmooth v g x - (gaussianSmooth v g x₀ + a₁' * h + a₂' * h ^ 2)) +
-        (a₁' * h + a₂' * h ^ 2) := by ring
-    rw [this]; exact abs_add_le _ _
-  have hpow2 : |h| ^ 2 ≤ |h| := by nlinarith [abs_nonneg h]
-  have hpow3 : |h| ^ 3 ≤ |h| := by nlinarith [abs_nonneg h, sq_nonneg |h|]
-  have hmid : |a₁' * h + a₂' * h ^ 2| ≤ (|a₁'| + |a₂'|) * |h| := by
-    calc |a₁' * h + a₂' * h ^ 2| ≤ |a₁' * h| + |a₂' * h ^ 2| := abs_add_le _ _
-      _ = |a₁'| * |h| + |a₂'| * |h| ^ 2 := by rw [abs_mul a₁' h, abs_mul a₂' (h ^ 2), abs_pow]
-      _ ≤ |a₁'| * |h| + |a₂'| * |h| := by nlinarith [abs_nonneg a₂']
-      _ = (|a₁'| + |a₂'|) * |h| := by ring
-  have hbound : |gaussianSmooth v g x - gaussianSmooth v g x₀| ≤ K * |h| := by
-    have hC_le : C * |h| ^ 3 ≤ C * |h| := mul_le_mul_of_nonneg_left hpow3 hC_nn
-    have hK_def : K * |h| = (|a₁'| + |a₂'|) * |h| + C * |h| + |h| := by simp only [K]; ring
-    linarith [abs_nonneg h]
-  calc |gaussianSmooth v g x - gaussianSmooth v g x₀|
-      ≤ K * |h| := hbound
-    _ < K * (ε / K) := mul_lt_mul_of_pos_left hh2 hK_pos
-    _ = ε := mul_div_cancel₀ ε hK_pos.ne'
 
 /-- `stepOp` preserves Lipschitz continuity and uniform bounds. -/
 theorem stepOp_lipschitz {μ : Measure α} [IsProbabilityMeasure μ]
