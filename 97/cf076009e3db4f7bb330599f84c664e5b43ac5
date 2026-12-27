@@ -1,0 +1,14 @@
+SymmetricSpaceCutoff/SphereTV.lean
+  h_4cc74772b10fd4 496,1753-1947
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "97cf076009e3db4f7bb330599f84c664e5b43ac5",
+  "prompts": {},
+  "humans": {
+    "h_4cc74772b10fd4": {
+      "author": "dsillman2000 <dsillman2000@yahoo.com>"
+    }
+  }
+}
