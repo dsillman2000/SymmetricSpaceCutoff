@@ -1,0 +1,90 @@
+.gitignore
+  h_4cc74772b10fd4 1-9
+EJP/Lib/Analysis/AbelSummation.lean
+  h_4cc74772b10fd4 1-65
+EJP/Lib/Analysis/PowerSum.lean
+  h_4cc74772b10fd4 1-88
+EJP/Lib/Analysis/WeightedOccupation.lean
+  h_4cc74772b10fd4 1-56
+EJP/Lib/FinGraph/Cut.lean
+  h_4cc74772b10fd4 1-194
+EJP/Lib/FinGraph/Cycle.lean
+  h_4cc74772b10fd4 1-125
+EJP/Lib/FinGraph/DoubleBarbell.lean
+  h_4cc74772b10fd4 1-216
+EJP/Lib/FinGraph/DoubleBarbellAntipode.lean
+  h_4cc74772b10fd4 1-472
+EJP/Lib/FinGraph/DoubleBarbellAntipodeOccupation.lean
+  h_4cc74772b10fd4 1-690
+EJP/Lib/FinGraph/DoubleBarbellOccupation.lean
+  h_4cc74772b10fd4 1-254
+EJP/Lib/FinGraph/DoubleBarbellPotential.lean
+  h_4cc74772b10fd4 1-595
+EJP/Lib/FinGraph/DoubleBarbellQuad.lean
+  h_4cc74772b10fd4 1-389
+EJP/Lib/FinGraph/DoubleBarbellSmallN.lean
+  h_4cc74772b10fd4 1-272
+EJP/Lib/FinGraph/ErdosRenyi.lean
+  h_4cc74772b10fd4 1-407
+EJP/Lib/FinGraph/MinDegree.lean
+  h_4cc74772b10fd4 1-37
+EJP/Lib/Probability/Binomial.lean
+  h_4cc74772b10fd4 1-496
+EJP/Lib/Probability/Concentration.lean
+  h_4cc74772b10fd4 1-346
+EJP/Lib/Probability/CountableMarkov.lean
+  h_4cc74772b10fd4 1-688
+EJP/Lib/Probability/Expect.lean
+  h_4cc74772b10fd4 1-245
+EJP/Lib/Probability/Fourier.lean
+  h_4cc74772b10fd4 1-1364
+EJP/Lib/Probability/GamblersRuin.lean
+  h_4cc74772b10fd4 1-147
+EJP/Lib/Probability/PMF.lean
+  h_4cc74772b10fd4 1-439
+EJP/Lib/Probability/PathPMF.lean
+  h_4cc74772b10fd4 1-90
+EJP/Lib/Probability/StoppedKernel.lean
+  h_4cc74772b10fd4 1-359
+EJP/Lib/Probability/TimeInhomogeneous.lean
+  h_4cc74772b10fd4 1-86
+EJP/Lib/Probability/TotalVariation.lean
+  h_4cc74772b10fd4 1-135
+EJP/Lib/RandomWalk/LazySSRW.lean
+  h_4cc74772b10fd4 1-517
+EJP/Lib/RandomWalk/ReflectingSRW.lean
+  h_4cc74772b10fd4 1-232
+EJP/Lib/RandomWalk/Spectral.lean
+  h_4cc74772b10fd4 1-679
+EJP/Lib/RandomWalk/SpectralLimit.lean
+  h_4cc74772b10fd4 1-744
+LICENSE
+  h_4cc74772b10fd4 1-202
+Makefile
+  h_4cc74772b10fd4 1-18
+README.md
+  h_4cc74772b10fd4 1-37
+ROADMAP.md
+  h_4cc74772b10fd4 1-151
+SymmetricSpaceCutoff.lean
+  h_4cc74772b10fd4 1-16
+SymmetricSpaceCutoff/Defs.lean
+  h_4cc74772b10fd4 1-51
+lake-manifest.json
+  h_4cc74772b10fd4 1-96
+lakefile.toml
+  h_4cc74772b10fd4 1-13
+lean-toolchain
+  h_4cc74772b10fd4 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2800a1f919af0a4c927109208dd5fc50fc76565e",
+  "prompts": {},
+  "humans": {
+    "h_4cc74772b10fd4": {
+      "author": "dsillman2000 <dsillman2000@yahoo.com>"
+    }
+  }
+}
