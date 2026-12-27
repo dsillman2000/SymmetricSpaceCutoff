@@ -47,11 +47,11 @@ structure ScalingTriplet (t w : ℕ → ℝ) (p : ℝ → ℝ) : Prop where
 /-- A sequence of distance curves `d : ℕ → ℝ → ℝ` (e.g., total variation or separation distance
 as a function of time `t`) exhibits the cutoff profile `p` at times `t` and windows `w` if
 `d n (t n + c * w n) → p c` for every `c : ℝ`. -/
-def HasCutoffProfile (d : ℕ → ℝ → ℝ) (t w : ℕ → ℝ) (p : ℝ → ℝ) : Prop :=
+@[expose] def HasCutoffProfile (d : ℕ → ℝ → ℝ) (t w : ℕ → ℝ) (p : ℝ → ℝ) : Prop :=
   ∀ c : ℝ, Tendsto (fun n => d n (t n + c * w n)) atTop (𝓝 (p c))
 
 /-- A mixing curve `d : ℝ → ℝ` takes values in `[0, 1]` and is weakly decreasing on `[0, ∞)`. -/
-def IsMixingCurve (d : ℝ → ℝ) : Prop :=
+@[expose] def IsMixingCurve (d : ℝ → ℝ) : Prop :=
   (∀ t : ℝ, 0 ≤ t → d t ∈ Set.Icc 0 1) ∧ AntitoneOn d (Set.Ici 0)
 
 /-- Perturbation stability: if `d` has cutoff profile `p` and `d' - d → 0` pointwise in the cutoff
