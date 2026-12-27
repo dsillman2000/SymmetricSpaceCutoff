@@ -84,7 +84,6 @@ theorem HasCutoffProfile.congr_scaling {d : ℕ → ℝ → ℝ} {t w t' w' : �
     (hw_pos : ∀ n, 0 < w n)
     (hw_ll_t : Tendsto (fun n => w n / t n) atTop (𝓝 0))
     (hp_cont : Continuous p)
-    (hp_anti : Antitone p)
     (ht_shift : Tendsto (fun n => (t' n - t n) / w n) atTop (𝓝 0))
     (hw_ratio : Tendsto (fun n => w' n / w n) atTop (𝓝 1)) :
     HasCutoffProfile d t' w' p := by
@@ -135,7 +134,6 @@ theorem HasCutoffProfile.congr_scaling {d : ℕ → ℝ → ℝ} {t w t' w' : �
     (hd (c + δ / 2)).eventually (Ioi_mem_nhds (by linarith))
   have h_d_low : ∀ᶠ n in atTop, d n (t n + (c - δ / 2) * w n) < p (c - δ / 2) + ε / 2 :=
     (hd (c - δ / 2)).eventually (Iio_mem_nhds (by linarith))
-  have _ := hp_anti
   obtain ⟨N, hN⟩ := eventually_atTop.mp (h_arg_pos.and (h_arg_mid.and (h_d_high.and h_d_low)))
   refine ⟨N, fun n hn => ?_⟩
   obtain ⟨hpos, ⟨hlo, hhi⟩, hd_hi, hd_lo⟩ := hN n hn

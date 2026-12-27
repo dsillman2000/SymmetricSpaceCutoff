@@ -2,7 +2,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
-public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
@@ -105,39 +104,80 @@ theorem tvDistance_le_one {μ : Measure α} [IsProbabilityMeasure μ] {ρ : α �
           exact max_le (by linarith [hρ.nonneg x]) (by norm_num)
     _ = 1 := by rw [integral_const, probReal_univ, one_smul]
 
-/-- Standard comparison between total variation and separation distance:
-`d_TV(ρ dμ, μ) ≤ d_sep(ρ)`. -/
-theorem tvDistance_le_sepDistance {μ : Measure α} [IsProbabilityMeasure μ] {ρ : α → ℝ}
-    (hρ : IsProbabilityDensity μ ρ) (hbdd : BddBelow (Set.range ρ)) :
-    tvDistance μ ρ ≤ sepDistance ρ := by
-  rw [tvDistance_eq_integral_negPart hρ]
+omit [MeasurableSpace α] in
+/-- `sepDistance ρ ≤ 1` whenever `ρ` is non-negative everywhere. -/
+theorem sepDistance_le_one {ρ : α → ℝ} [Nonempty α] (hnn : ∀ x, 0 ≤ ρ x) :
+    sepDistance ρ ≤ 1 := by
   unfold sepDistance
-  have hint_neg : Integrable (fun x => max (1 - ρ x) 0) μ :=
-    ((integrable_const 1).sub hρ.integrable).sup (integrable_const 0)
+  have h : 0 ≤ ⨅ x, ρ x := le_ciInf hnn
+  linarith
+
+/-- `0 ≤ sepDistance ρ` for any probability density `ρ`. -/
+theorem sepDistance_nonneg {μ : Measure α} [IsProbabilityMeasure μ] {ρ : α → ℝ}
+    (hρ : IsProbabilityDensity μ ρ) :
+    0 ≤ sepDistance ρ := by
+  unfold sepDistance
+  have hbdd : BddBelow (Set.range ρ) := ⟨0, by rintro _ ⟨x, rfl⟩; exact hρ.nonneg x⟩
   have hinf_le_one : ⨅ x, ρ x ≤ 1 := by
     by_contra hlt
     push Not at hlt
-    have hgt : ∫ _x, (1 : ℝ) ∂μ < ∫ x, ρ x ∂μ := by
-      have hpos : ∀ x, 0 < ρ x - 1 := fun x => by
-        have := ciInf_le hbdd x
-        linarith
-      have hdiff_pos : 0 < ∫ x, (ρ x - 1) ∂μ := by
-        rw [integral_pos_iff_support_of_nonneg (fun x => (hpos x).le)
-          (hρ.integrable.sub (integrable_const 1))]
-        have hsupp : Function.support (fun x => ρ x - 1) = Set.univ := by
-          ext x; exact iff_of_true (hpos x).ne' (Set.mem_univ x)
-        rw [hsupp, measure_univ]
-        exact zero_lt_one
-      rw [integral_sub hρ.integrable (integrable_const 1)] at hdiff_pos
-      linarith
-    rw [hρ.integral_eq_one, integral_const, probReal_univ, one_smul] at hgt
-    exact lt_irrefl 1 hgt
+    have hpos : ∀ x, 0 < ρ x - 1 := fun x => by linarith [ciInf_le hbdd x]
+    have hdiff_pos : 0 < ∫ x, (ρ x - 1) ∂μ := by
+      rw [integral_pos_iff_support_of_nonneg (fun x => (hpos x).le)
+        (hρ.integrable.sub (integrable_const 1))]
+      have hsupp : Function.support (fun x => ρ x - 1) = Set.univ := by
+        ext x; exact iff_of_true (hpos x).ne' (Set.mem_univ x)
+      rw [hsupp, measure_univ]
+      exact zero_lt_one
+    rw [integral_sub hρ.integrable (integrable_const 1), hρ.integral_eq_one,
+      integral_const, probReal_univ, one_smul] at hdiff_pos
+    linarith
+  linarith
+
+/-- Standard comparison between total variation and separation distance:
+`d_TV(ρ dμ, μ) ≤ d_sep(ρ)`. -/
+theorem tvDistance_le_sepDistance {μ : Measure α} [IsProbabilityMeasure μ] {ρ : α → ℝ}
+    (hρ : IsProbabilityDensity μ ρ) :
+    tvDistance μ ρ ≤ sepDistance ρ := by
+  have hbdd : BddBelow (Set.range ρ) := ⟨0, by rintro _ ⟨x, rfl⟩; exact hρ.nonneg x⟩
+  rw [tvDistance_eq_integral_negPart hρ]
+  have hsep_nn : 0 ≤ sepDistance ρ := sepDistance_nonneg hρ
+  unfold sepDistance at hsep_nn ⊢
+  have hint_neg : Integrable (fun x => max (1 - ρ x) 0) μ :=
+    ((integrable_const 1).sub hρ.integrable).sup (integrable_const 0)
   calc
     ∫ x, max (1 - ρ x) 0 ∂μ
         ≤ ∫ _x, (1 - ⨅ y, ρ y) ∂μ := by
           refine integral_mono hint_neg (integrable_const _) fun x => ?_
-          exact max_le (by linarith [ciInf_le hbdd x]) (by linarith)
+          exact max_le (by linarith [ciInf_le hbdd x]) hsep_nn
     _ = 1 - ⨅ y, ρ y := by rw [integral_const, probReal_univ, one_smul]
+
+/-- Lower bound on total variation distance from any measurable test set `s`:
+`|∫ x in s, (ρ x - 1) ∂μ| ≤ tvDistance μ ρ`. -/
+theorem abs_integral_set_sub_one_le_tvDistance {μ : Measure α} [IsProbabilityMeasure μ]
+    {ρ : α → ℝ} (hρ : IsProbabilityDensity μ ρ) {s : Set α} :
+    |∫ x in s, (ρ x - 1) ∂μ| ≤ tvDistance μ ρ := by
+  have hint_sub : Integrable (fun x => ρ x - 1) μ := hρ.integrable.sub (integrable_const 1)
+  have hint_pos : Integrable (fun x => max (ρ x - 1) 0) μ := hint_sub.sup (integrable_const 0)
+  have hint_neg : Integrable (fun x => max (1 - ρ x) 0) μ :=
+    ((integrable_const 1).sub hρ.integrable).sup (integrable_const 0)
+  rw [abs_le]
+  constructor
+  · rw [tvDistance_eq_integral_negPart hρ]
+    have h1 : -(∫ x in s, (ρ x - 1) ∂μ) = ∫ x in s, (1 - ρ x) ∂μ := by
+      rw [← integral_neg]; congr 1; ext x; ring
+    have h2 : ∫ x in s, (1 - ρ x) ∂μ ≤ ∫ x in s, max (1 - ρ x) 0 ∂μ :=
+      integral_mono ((integrable_const 1).sub hρ.integrable).integrableOn hint_neg.integrableOn
+        fun x => le_max_left _ _
+    have h3 : ∫ x in s, max (1 - ρ x) 0 ∂μ ≤ ∫ x, max (1 - ρ x) 0 ∂μ :=
+      setIntegral_le_integral hint_neg (Filter.Eventually.of_forall fun x => le_max_right _ _)
+    linarith
+  · rw [tvDistance_eq_integral_posPart hρ]
+    have h2 : ∫ x in s, (ρ x - 1) ∂μ ≤ ∫ x in s, max (ρ x - 1) 0 ∂μ :=
+      integral_mono hint_sub.integrableOn hint_pos.integrableOn fun x => le_max_left _ _
+    have h3 : ∫ x in s, max (ρ x - 1) 0 ∂μ ≤ ∫ x, max (ρ x - 1) 0 ∂μ :=
+      setIntegral_le_integral hint_pos (Filter.Eventually.of_forall fun x => le_max_right _ _)
+    linarith
 
 /-- `L²` identity for a square-integrable probability density:
 `∫ (ρ - 1)² dμ = (∫ ρ² dμ) - 1`. -/
