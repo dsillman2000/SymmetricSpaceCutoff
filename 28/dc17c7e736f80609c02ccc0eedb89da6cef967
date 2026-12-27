@@ -1,0 +1,24 @@
+SymmetricSpaceCutoff.lean
+  h_4cc74772b10fd4 6-8
+SymmetricSpaceCutoff/Benchmarks.lean
+  h_4cc74772b10fd4 5-8,20-21,24,30-37,154-232
+SymmetricSpaceCutoff/Defs.lean
+  h_4cc74772b10fd4 50,54
+SymmetricSpaceCutoff/Lindeberg.lean
+  h_4cc74772b10fd4 1-1674
+SymmetricSpaceCutoff/Torus.lean
+  h_4cc74772b10fd4 1-936
+SymmetricSpaceCutoff/TorusTV.lean
+  h_4cc74772b10fd4 1-740
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "28dc17c7e736f80609c02ccc0eedb89da6cef967",
+  "prompts": {},
+  "humans": {
+    "h_4cc74772b10fd4": {
+      "author": "dsillman2000 <dsillman2000@yahoo.com>"
+    }
+  }
+}
