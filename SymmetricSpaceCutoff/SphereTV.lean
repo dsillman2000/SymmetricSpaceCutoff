@@ -493,7 +493,7 @@ theorem integral_exp_sub_hermitePartialSum_sq (a : ℝ) (K : ℕ) :
       unfold stdGaussianPDF
       rw [mul_assoc, ← mul_assoc (Real.exp _), mul_comm (Real.exp _) ((Real.sqrt _)⁻¹),
         mul_assoc, ← Real.exp_add]
-      congr 2; ring
+      congr 3; ring
     have hint0 : Integrable (fun z : ℝ => hermiteHe k z * Real.exp (a * z - a ^ 2 / 2) * stdGaussianPDF z) volume := by
       rw [hfun]
       have hcomp := (integrable_poly_mul_stdGaussianPDF
@@ -1749,6 +1749,201 @@ theorem abs_sphereTV_sub_partial_le {n : ℕ} (hn : 3 ≤ n) {t : ℝ} (ht : 0 <
           rw [integral_sphereHeatKernel_sub_partial_sq hn ht K]
 
 /-! ### 5. Main Theorem: Exact Total Variation Cutoff Profile on `S^{n-1}` -/
+
+/-- The TV cutoff profile on `S^{n-1}` is continuous. -/
+theorem continuous_sphereTVProfile :
+    Continuous (fun c => gaussianTVProfile (1 / (2 * Real.sqrt 2)) (c / 2)) :=
+  (continuous_gaussianTVProfile _).comp (continuous_id.div_const 2)
+
+/-- The spherical heat kernel integrates to `1` with respect to `sphereRadialMeasure n` for all
+`n ≥ 3` and `t > 0`. -/
+theorem integral_sphereHeatKernel_eq_one {n : ℕ} (hn : 3 ≤ n) {t : ℝ} (ht : 0 < t) :
+    ∫ u : SphereCoord, sphereHeatKernel n t u ∂(sphereRadialMeasure n) = 1 := by
+  have : IsProbabilityMeasure (sphereRadialMeasure n) := isProbabilityMeasure_sphereRadialMeasure hn
+  have h1mem : (1 : ℝ) ∈ Set.Icc (-1 : ℝ) 1 := ⟨by norm_num, le_rfl⟩
+  have hs1 := summable_sphereHeatKernelTerm hn ht ⟨1, h1mem⟩
+  set B := ∑' k : ℕ, sphereHeatKernelTerm n t ⟨1, h1mem⟩ k
+  have hterm_nn : ∀ k : ℕ, 0 ≤ sphereHeatKernelTerm n t ⟨1, h1mem⟩ k := fun k => by
+    unfold sphereHeatKernelTerm
+    rw [spherePhi_one hn k, mul_one]
+    exact mul_nonneg (sphereMult_pos hn).le (Real.exp_pos _).le
+  have hpart_int : ∀ M : ℕ, ∫ u : SphereCoord, sphereHeatKernelPartial n t (M + 1) u
+      ∂(sphereRadialMeasure n) = 1 := by
+    intro M
+    unfold sphereHeatKernelPartial
+    have hint_k : ∀ k ∈ Finset.range (M + 1),
+        Integrable (fun u : SphereCoord => sphereHeatKernelTerm n t u k) (sphereRadialMeasure n) := by
+      intro k _
+      have hc : Continuous (fun u : SphereCoord => sphereHeatKernelTerm n t u k) :=
+        continuous_const.mul ((polynomial_continuous (spherePhiPoly n k)).comp continuous_subtype_val)
+      exact hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    rw [integral_finset_sum_real _ hint_k, Finset.sum_range_succ']
+    have h0 : ∫ u : SphereCoord, sphereHeatKernelTerm n t u 0 ∂(sphereRadialMeasure n) = 1 := by
+      unfold sphereHeatKernelTerm sphereEigenval
+      simp [sphereMult_zero hn, spherePhi, spherePhiPoly]
+    have hrest : ∑ k ∈ Finset.range M,
+        ∫ u : SphereCoord, sphereHeatKernelTerm n t u (k + 1) ∂(sphereRadialMeasure n) = 0 := by
+      refine Finset.sum_eq_zero fun k _ => ?_
+      unfold sphereHeatKernelTerm
+      rw [integral_const_mul]
+      have hphi0 : (fun u : SphereCoord => spherePhi n (k + 1) u.1) =
+          fun u : SphereCoord => spherePhi n 0 u.1 * spherePhi n (k + 1) u.1 := by
+        funext u; simp [spherePhi, spherePhiPoly]
+      rw [hphi0, integral_spherePhi_mul_eq_zero hn (Nat.zero_ne_add_one k), mul_zero]
+    rw [h0, hrest, zero_add]
+  have hdct : Tendsto
+      (fun M : ℕ => ∫ u : SphereCoord, sphereHeatKernelPartial n t (M + 1) u ∂(sphereRadialMeasure n))
+      atTop (𝓝 (∫ u : SphereCoord, sphereHeatKernel n t u ∂(sphereRadialMeasure n))) := by
+    refine tendsto_integral_of_dominated_convergence (fun _ => B)
+      (fun M => ?_) (integrable_const B)
+      (fun M => Filter.Eventually.of_forall fun u => ?_)
+      (Filter.Eventually.of_forall fun u => ?_)
+    · exact (continuous_finset_sum_real _ fun k _ =>
+        continuous_const.mul ((polynomial_continuous (spherePhiPoly n k)).comp continuous_subtype_val)).aestronglyMeasurable
+    · rw [Real.norm_eq_abs]
+      calc
+        |sphereHeatKernelPartial n t (M + 1) u|
+            ≤ ∑ k ∈ Finset.range (M + 1), |sphereHeatKernelTerm n t u k| := Finset.abs_sum_le_sum_abs _ _
+        _ ≤ ∑ k ∈ Finset.range (M + 1), sphereHeatKernelTerm n t ⟨1, h1mem⟩ k := by
+              refine Finset.sum_le_sum fun k _ => ?_
+              unfold sphereHeatKernelTerm
+              rw [abs_mul, abs_mul, abs_of_pos (sphereMult_pos hn), abs_of_pos (Real.exp_pos _),
+                spherePhi_one hn k, mul_one]
+              calc
+                sphereMult n k * Real.exp (-sphereEigenval n k * t / 2) * |spherePhi n k u.1|
+                    ≤ sphereMult n k * Real.exp (-sphereEigenval n k * t / 2) * 1 :=
+                      mul_le_mul_of_nonneg_left (abs_spherePhi_le_one hn k u.2)
+                        (mul_nonneg (sphereMult_pos hn).le (Real.exp_pos _).le)
+                _ = sphereMult n k * Real.exp (-sphereEigenval n k * t / 2) := mul_one _
+        _ ≤ B := hs1.sum_le_tsum (Finset.range (M + 1)) (fun k _ => hterm_nn k)
+    · exact ((summable_sphereHeatKernelTerm hn ht u).hasSum.tendsto_sum_nat).comp
+        (tendsto_add_atTop_nat 1)
+  simp_rw [hpart_int] at hdct
+  exact tendsto_nhds_unique hdct tendsto_const_nhds
+
+/-- Exact `L²` window limit on `S^{n-1}` at the TV cutoff scale `t_n = (log n + c) / (n - 1)`:
+`∫ (p_{t_n} - 1)² dν_{n-1} → exp(exp(-c)) - 1`. -/
+theorem tendsto_sphereHeatKernel_l2 (c : ℝ) :
+    Tendsto
+      (fun n : ℕ => ∫ u : SphereCoord,
+        (sphereHeatKernel n ((Real.log (n : ℝ) + c) / ((n : ℝ) - 1)) u - 1) ^ 2
+          ∂(sphereRadialMeasure n))
+      atTop (𝓝 (Real.exp (Real.exp (-c)) - 1)) := by
+  set b : ℝ := Real.exp (-c)
+  have hsum_b := NormedSpace.expSeries_div_hasSum_exp b
+  rw [← Real.exp_eq_exp_ℝ] at hsum_b
+  have hsum_tail : ∑' k : ℕ, b ^ (k + 1) / (Nat.factorial (k + 1) : ℝ) = Real.exp b - 1 := by
+    have h1 := hsum_b.summable.sum_add_tsum_nat_add 1
+    rw [hsum_b.tsum_eq, Finset.sum_range_one] at h1
+    simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one] at h1
+    linarith
+  rw [← hsum_tail, Metric.tendsto_atTop]
+  intro ε hε
+  have hs_tail : Summable (fun k : ℕ => b ^ (k + 1) / (Nat.factorial (k + 1) : ℝ)) :=
+    (summable_nat_add_iff 1).mpr hsum_b.summable
+  have htail_zero : Tendsto
+      (fun K : ℕ => ∑' k : ℕ, b ^ (k + 1 + K) / (Nat.factorial (k + 1 + K) : ℝ))
+      atTop (𝓝 0) := by
+    have hsub : Tendsto
+        (fun K : ℕ => (∑' k : ℕ, b ^ (k + 1) / (Nat.factorial (k + 1) : ℝ)) -
+          ∑ k ∈ Finset.range K, b ^ (k + 1) / (Nat.factorial (k + 1) : ℝ))
+        atTop (𝓝 0) := by
+      have h := (tendsto_const_nhds (x := ∑' k : ℕ, b ^ (k + 1) / (Nat.factorial (k + 1) : ℝ))).sub
+        hs_tail.hasSum.tendsto_sum_nat
+      rwa [sub_self] at h
+    refine hsub.congr fun K => ?_
+    have h1 := hs_tail.sum_add_tsum_nat_add K
+    have hcomm : (fun k : ℕ => b ^ (k + K + 1) / (Nat.factorial (k + K + 1) : ℝ)) =
+        fun k : ℕ => b ^ (k + 1 + K) / (Nat.factorial (k + 1 + K) : ℝ) := by
+      funext k; rw [show k + K + 1 = k + 1 + K by omega]
+    rw [hcomm] at h1
+    linarith
+  obtain ⟨K, hK⟩ := (htail_zero.eventually (Iio_mem_nhds (show 0 < ε / 3 by linarith))).exists
+  -- Finite sum over `k ∈ range K` converges termwise
+  have hfin : Tendsto
+      (fun n : ℕ => ∑ k ∈ Finset.range K,
+        sphereMult n (k + 1) * Real.exp (-sphereEigenval n (k + 1) * ((Real.log (n : ℝ) + c) / ((n : ℝ) - 1))))
+      atTop (𝓝 (∑ k ∈ Finset.range K, b ^ (k + 1) / (Nat.factorial (k + 1) : ℝ))) := by
+    refine tendsto_finset_sum_real _ fun k _ => ?_
+    have h := tendsto_sphereMult_mul_exp (k + 1) c
+    have hpow : Real.exp (-((k + 1 : ℕ) : ℝ) * c) = b ^ (k + 1) := by
+      simp only [b, ← Real.exp_nat_mul]; congr 1; ring
+    rwa [hpow] at h
+  have hN_fin : ∀ᶠ n : ℕ in atTop,
+      |(∑ k ∈ Finset.range K,
+          sphereMult n (k + 1) * Real.exp (-sphereEigenval n (k + 1) * ((Real.log (n : ℝ) + c) / ((n : ℝ) - 1)))) -
+        (∑ k ∈ Finset.range K, b ^ (k + 1) / (Nat.factorial (k + 1) : ℝ))| < ε / 3 := by
+    have h := hfin.eventually (Metric.ball_mem_nhds _ (by linarith : (0 : ℝ) < ε / 3))
+    filter_upwards [h] with n hn
+    simpa [Metric.mem_ball, Real.dist_eq] using hn
+  have hN_log : ∀ᶠ n : ℕ in atTop, 1 ≤ Real.log (n : ℝ) + c :=
+    ((Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).atTop_add
+      (tendsto_const_nhds (x := c))).eventually (eventually_ge_atTop (1 : ℝ))
+  obtain ⟨N, hN⟩ := eventually_atTop.mp ((eventually_ge_atTop 3).and (hN_log.and hN_fin))
+  refine ⟨N, fun n hn => ?_⟩
+  obtain ⟨hn3, hlc, hfin_close⟩ := hN n hn
+  have hn3_r : (3 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn3
+  set tn := (Real.log (n : ℝ) + c) / ((n : ℝ) - 1)
+  have htn_pos : 0 < tn := div_pos (by linarith) (by linarith)
+  have hP1 : ∀ u : SphereCoord, sphereHeatKernelPartial n tn 1 u = 1 := by
+    intro u
+    unfold sphereHeatKernelPartial sphereHeatKernelTerm sphereEigenval
+    simp [sphereMult_zero hn3, spherePhi, spherePhiPoly]
+  have hl2_eq : ∫ u : SphereCoord, (sphereHeatKernel n tn u - 1) ^ 2 ∂(sphereRadialMeasure n) =
+      ∑' k : ℕ, sphereMult n (k + 1) * Real.exp (-sphereEigenval n (k + 1) * tn) := by
+    have h := integral_sphereHeatKernel_sub_partial_sq hn3 htn_pos 1
+    simpa [hP1] using h
+  have hs_n : Summable (fun k : ℕ => sphereMult n (k + 1) * Real.exp (-sphereEigenval n (k + 1) * tn)) := by
+    have h1mem : (1 : ℝ) ∈ Set.Icc (-1 : ℝ) 1 := ⟨by norm_num, le_rfl⟩
+    have hs2 := (summable_nat_add_iff 1).mpr
+      (summable_sphereHeatKernelTerm hn3 (show 0 < 2 * tn by linarith) ⟨1, h1mem⟩)
+    refine hs2.congr fun k => ?_
+    unfold sphereHeatKernelTerm
+    rw [spherePhi_one hn3 (k + 1), mul_one]
+    congr 2; ring
+  have hsplit_n := hs_n.sum_add_tsum_nat_add K
+  have hsplit_b := hs_tail.sum_add_tsum_nat_add K
+  have htail_n_le : ∑' k : ℕ, sphereMult n (k + K + 1) * Real.exp (-sphereEigenval n (k + K + 1) * tn) ≤
+      ∑' k : ℕ, b ^ (k + 1 + K) / (Nat.factorial (k + 1 + K) : ℝ) := by
+    have hs_nK := (summable_nat_add_iff K).mpr hs_n
+    have hs_bK : Summable (fun k : ℕ => b ^ (k + 1 + K) / (Nat.factorial (k + 1 + K) : ℝ)) := by
+      have h := (summable_nat_add_iff K).mpr hs_tail
+      refine h.congr fun k => ?_
+      rw [show k + K + 1 = k + 1 + K by omega]
+    refine hs_nK.tsum_le_tsum (fun k => ?_) hs_bK
+    have hdom := sphereMult_mul_exp_le_pow_div_factorial hn3 hlc (k + K + 1)
+    have hpow : Real.exp (-((k + K + 1 : ℕ) : ℝ) * c) = b ^ (k + 1 + K) := by
+      simp only [b, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+    have hfac : Nat.factorial (k + K + 1) = Nat.factorial (k + 1 + K) := by congr 1; omega
+    rwa [hpow, hfac] at hdom
+  have htail_n_nn : 0 ≤ ∑' k : ℕ, sphereMult n (k + K + 1) * Real.exp (-sphereEigenval n (k + K + 1) * tn) :=
+    tsum_nonneg fun k => mul_nonneg (sphereMult_pos hn3).le (Real.exp_pos _).le
+  have htail_b_nn : 0 ≤ ∑' k : ℕ, b ^ (k + 1 + K) / (Nat.factorial (k + 1 + K) : ℝ) :=
+    tsum_nonneg fun k => div_nonneg (pow_nonneg (Real.exp_pos _).le _) (Nat.cast_nonneg _)
+  have hcomm_b : ∑' k : ℕ, b ^ (k + K + 1) / (Nat.factorial (k + K + 1) : ℝ) =
+      ∑' k : ℕ, b ^ (k + 1 + K) / (Nat.factorial (k + 1 + K) : ℝ) := by
+    congr 1; funext k; rw [show k + K + 1 = k + 1 + K by omega]
+  rw [hcomm_b] at hsplit_b
+  rw [Real.dist_eq, hl2_eq, ← hsplit_n, ← hsplit_b]
+  have hdiff_eq : ((∑ k ∈ Finset.range K, sphereMult n (k + 1) * Real.exp (-sphereEigenval n (k + 1) * tn)) +
+        ∑' k : ℕ, sphereMult n (k + K + 1) * Real.exp (-sphereEigenval n (k + K + 1) * tn)) -
+      ((∑ k ∈ Finset.range K, b ^ (k + 1) / (Nat.factorial (k + 1) : ℝ)) +
+        ∑' k : ℕ, b ^ (k + 1 + K) / (Nat.factorial (k + 1 + K) : ℝ)) =
+      ((∑ k ∈ Finset.range K, sphereMult n (k + 1) * Real.exp (-sphereEigenval n (k + 1) * tn)) -
+        (∑ k ∈ Finset.range K, b ^ (k + 1) / (Nat.factorial (k + 1) : ℝ))) +
+      ((∑' k : ℕ, sphereMult n (k + K + 1) * Real.exp (-sphereEigenval n (k + K + 1) * tn)) -
+        (∑' k : ℕ, b ^ (k + 1 + K) / (Nat.factorial (k + 1 + K) : ℝ))) := by ring
+  rw [hdiff_eq]
+  have htri := abs_add_le
+    ((∑ k ∈ Finset.range K, sphereMult n (k + 1) * Real.exp (-sphereEigenval n (k + 1) * tn)) -
+      (∑ k ∈ Finset.range K, b ^ (k + 1) / (Nat.factorial (k + 1) : ℝ)))
+    ((∑' k : ℕ, sphereMult n (k + K + 1) * Real.exp (-sphereEigenval n (k + K + 1) * tn)) -
+      (∑' k : ℕ, b ^ (k + 1 + K) / (Nat.factorial (k + 1 + K) : ℝ)))
+  have htail_abs : |∑' k : ℕ, sphereMult n (k + K + 1) * Real.exp (-sphereEigenval n (k + K + 1) * tn) -
+      ∑' k : ℕ, b ^ (k + 1 + K) / (Nat.factorial (k + 1 + K) : ℝ)| ≤
+      ∑' k : ℕ, b ^ (k + 1 + K) / (Nat.factorial (k + 1 + K) : ℝ) := by
+    rw [abs_le]; constructor <;> linarith
+  linarith
 
 /-- The TV cutoff profile on `S^{n-1}` is a valid cutoff profile (`IsCutoffProfile`). -/
 theorem isCutoffProfile_sphereTVProfile :
