@@ -1,6 +1,8 @@
 module
 
 public import SymmetricSpaceCutoff.Defs
+public import SymmetricSpaceCutoff.Distances
+public import SymmetricSpaceCutoff.Benchmarks
 
 /-!
 # SymmetricSpaceCutoff
